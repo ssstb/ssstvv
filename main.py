@@ -1,8 +1,9 @@
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from sqlalchemy.orm import Session
-from database import engine, get_db
+
 import models
 import schemas  # Импортируем наши схемы
+from database import engine, get_db
 
 models.Base.metadata.create_all(bind=engine)
 

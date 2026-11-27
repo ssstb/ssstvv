@@ -1,5 +1,6 @@
 from pydantic import BaseModel
 
+
 # Схема для входящих данных при создании пользователя
 class UserCreate(BaseModel):
     name: str
