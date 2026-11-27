@@ -28,6 +28,11 @@ jobs:
       - name: Build Docker image
         run: |
           docker build -t backend-service:latest .
+      
+      - name: Lint with Ruff
+        run: |
+          pip install ruff
+          ruff check .
 
   deploy:
     needs: build-and-test
@@ -47,4 +52,3 @@ jobs:
             git pull origin main
             docker compose up --build -d
             docker image prune -f
-            
