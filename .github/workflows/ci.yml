@@ -34,21 +34,3 @@ jobs:
           pip install ruff
           ruff check .
 
-  deploy:
-    needs: build-and-test
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.HOST }}
-          username: ${{ secrets.USERNAME }}
-          key: ${{ secrets.SSH_KEY }}
-          port: 80
-          script: |
-            cd ~/backend-service
-            git pull origin main
-            docker compose up --build -d
-            docker image prune -f
