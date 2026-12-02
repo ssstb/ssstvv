@@ -1,4 +1,4 @@
-name: FastAPI CI/CD Pipeline
+name: CI/CD Pipeline
 
 on:
   push:
@@ -9,6 +9,9 @@ on:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
 
     steps:
       - name: Checkout code
@@ -25,17 +28,32 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Lint with Ruff
+        run: ruff check .
+
       - name: Run pytest
         env:
           DATABASE_URL: sqlite:///./test.db
         run: python -m pytest
 
-      - name: Build Docker image
-        run: |
-          docker build -t backend-service:latest .
-      
-      - name: Lint with Ruff
-        run: |
-          pip install ruff
-          ruff check .
+      - name: Log in to GitHub Container Registry
+        env:
+          GHCR_OWNER: ${{ github.repository_owner }}
+          CR_PAT: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$CR_PAT" | docker login ghcr.io -u "$GHCR_OWNER" --password-stdin
 
+      - name: Build and push Docker image
+        env:
+          GHCR_OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
+          SHORT_SHA: ${{ github.sha }}
+        run: |
+          OWNER_LOWER=$(echo "$GHCR_OWNER" | tr '[:upper:]' '[:lower:]')
+          REPO_LOWER=$(echo "$REPO_NAME" | tr '[:upper:]' '[:lower:]')
+          TAG_SHA=${SHORT_SHA:0:7}
+          IMAGE_LATEST="ghcr.io/${OWNER_LOWER}/${REPO_LOWER}:latest"
+          IMAGE_SHA="ghcr.io/${OWNER_LOWER}/${REPO_LOWER}:${TAG_SHA}"
+
+          docker build -t "$IMAGE_LATEST" -t "$IMAGE_SHA" .
+          docker push "$IMAGE_LATEST"
+          docker push "$IMAGE_SHA"
